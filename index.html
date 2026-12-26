@@ -2068,16 +2068,20 @@
           for (let s = 0; s < ships; s++) {
             const a = time * 2.0 + (s / ships) * Math.PI * 2;
             const sx = player.x + Math.cos(a) * 66, sy = player.y - 62 + Math.sin(a) * 16;
-            ctx.save();
-            if (player.evos.phoenixFleet) ctx.filter = 'brightness(1.25) saturate(1.5)';
+            if (player.evos.phoenixFleet) {
+              ctx.save(); ctx.globalCompositeOperation = 'screen';
+              const g = ctx.createRadialGradient(sx, sy, 4, sx, sy, 34);
+              g.addColorStop(0, 'rgba(253,224,71,0.55)'); g.addColorStop(1, 'rgba(251,146,60,0)');
+              ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, 34, 0, Math.PI * 2); ctx.fill();
+              ctx.restore();
+            }
             ctx.drawImage(IMG.bossShuttle, sx - 28, sy - 16, 56, 32);
-            ctx.filter = 'none'; ctx.restore();
           }
         }
       }
     });
 
-    // Orbiting Bronze / Thunder Greatswords
+    // Orbiting Bronze / Thunder Greatswords (GPU-fast additive thunder aura!)
     const evoSword = player.evos.thunderSwords;
     const swordCount = evoSword ? 8 : (1 + player.boons.swords);
     const orbitRx = evoSword ? 115 : (78 + player.boons.swords * 6), orbitRy = orbitRx * 0.62;
@@ -2088,10 +2092,16 @@
         y: sy,
         draw: () => {
           drawGroundShadow(sx, sy + 6, evoSword ? 16 : 12, 6, 0.28);
+          if (evoSword) {
+            ctx.save(); ctx.globalCompositeOperation = 'screen';
+            const g = ctx.createRadialGradient(sx, sy - 24, 3, sx, sy - 24, 28);
+            g.addColorStop(0, 'rgba(125,211,252,0.72)'); g.addColorStop(1, 'rgba(56,189,248,0)');
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy - 24, 28, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
           ctx.save(); ctx.translate(sx, sy - 24); ctx.rotate(a + Math.PI / 2);
-          if (evoSword) ctx.filter = 'drop-shadow(0 0 8px #38bdf8) brightness(1.3)';
           if (IMG.itemSword) ctx.drawImage(IMG.itemSword, evoSword ? -20 : -15, evoSword ? -28 : -22, evoSword ? 40 : 30, evoSword ? 56 : 44);
-          ctx.filter = 'none'; ctx.restore();
+          ctx.restore();
         }
       });
     }
@@ -2101,15 +2111,19 @@
       drawList.push({
         y: hs.y,
         draw: () => {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const g = ctx.createRadialGradient(hs.x, hs.y - 18, 3, hs.x, hs.y - 18, 28);
+          g.addColorStop(0, 'rgba(254,240,138,0.85)'); g.addColorStop(1, 'rgba(56,189,248,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hs.x, hs.y - 18, 28, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
           ctx.save(); ctx.translate(hs.x, hs.y - 18); ctx.rotate(Math.atan2(hs.vy, hs.vx) + Math.PI / 2);
-          ctx.filter = 'drop-shadow(0 0 10px #fde047) brightness(1.4)';
           if (IMG.itemSword) ctx.drawImage(IMG.itemSword, -17, -25, 34, 50);
-          ctx.filter = 'none'; ctx.restore();
+          ctx.restore();
         }
       });
     }
 
-    // Enemies (with Golden Halo for Elite Demon Kings!)
+    // Enemies (GPU-fast halos & additive hit flashes!)
     for (const e of enemies) {
       if (Math.abs(e.x - camX) > viewPadX || Math.abs(e.y - camY) > viewPadY) continue;
       drawList.push({
@@ -2124,16 +2138,27 @@
           drawGroundShadow(e.x, e.y + 8, e.r * 1.15, e.r * 0.55, 0.42);
           const im = IMG[e.sprite];
           if (im) {
+            const ey = e.y - e.z + Math.sin(time * 5 + e.x) * 4;
+            if (e.elite || e.type === 'phantom') {
+              ctx.save(); ctx.globalCompositeOperation = 'screen';
+              const hr = e.elite ? 52 : 30;
+              const g = ctx.createRadialGradient(e.x, ey - 6, 4, e.x, ey - 6, hr);
+              g.addColorStop(0, e.elite ? 'rgba(250,204,21,0.55)' : 'rgba(251,113,133,0.48)');
+              g.addColorStop(1, 'rgba(251,113,133,0)');
+              ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.x, ey - 6, hr, 0, Math.PI * 2); ctx.fill();
+              ctx.restore();
+            }
             ctx.save();
-            ctx.translate(e.x, e.y - e.z + Math.sin(time * 5 + e.x) * 4);
-            if (e.hurt > 0) ctx.filter = 'brightness(2.2)';
-            else if (e.elite) ctx.filter = 'drop-shadow(0 0 12px #facc15) hue-rotate(-22deg) saturate(1.4)';
-            else if (e.type === 'phantom') ctx.filter = 'drop-shadow(0 0 8px #fb7185)';
+            ctx.translate(e.x, ey);
             if (e.sprite === 'propGear') ctx.rotate(time * 2.4);
             else if (player.x > e.x) ctx.scale(-1, 1);
             const sz = e.elite ? 92 : (e.type === 'wheel' ? 62 : 54);
             ctx.drawImage(im, -sz / 2, -sz / 2 - 6, sz, sz);
-            ctx.filter = 'none'; ctx.restore();
+            if (e.hurt > 0) {
+              ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.65;
+              ctx.drawImage(im, -sz / 2, -sz / 2 - 6, sz, sz);
+            }
+            ctx.restore();
           }
           if (e.hp < e.maxHp || e.elite) {
             const bw = e.elite ? 64 : 38;
@@ -2167,11 +2192,13 @@
           ctx.restore();
           const bIm = IMG[boss.sprite] || IMG.bossShuttle;
           if (bIm) {
-            if (boss.hurt > 0) ctx.filter = 'brightness(2.0)';
             const isTall = boss.kind !== 'shuttle';
             const bw = isTall ? 216 : 254, bh = isTall ? 242 : 150;
             ctx.drawImage(bIm, -bw / 2, -bh * 0.56, bw, bh);
-            ctx.filter = 'none';
+            if (boss.hurt > 0) {
+              ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55;
+              ctx.drawImage(bIm, -bw / 2, -bh * 0.56, bw, bh);
+            }
           }
           ctx.restore();
         }
@@ -2447,6 +2474,7 @@
   let rouletteSpinning = false;
   function openBronzeRoulette() {
     mode = 'roulette';
+    document.getElementById('boonOverlay').classList.remove('open');
     document.getElementById('rouletteOverlay').classList.add('open');
     spinRouletteOnce(false);
   }
@@ -2473,7 +2501,7 @@
       if (!winners.includes(idx)) winners.push(idx);
     }
     let step = 0;
-    const totalSteps = 14 + winners[0];
+    const totalSteps = 10 + winners[0];
     function tick() {
       slots.forEach(s => s.el.classList.remove('lit'));
       const cur = step % slots.length;
@@ -2481,7 +2509,7 @@
       sfx.tick(step);
       step++;
       if (step <= totalSteps) {
-        setTimeout(tick, 52 + step * 7);
+        setTimeout(tick, 45 + step * 5);
       } else {
         rouletteSpinning = false;
         slots.forEach(s => s.el.classList.remove('lit'));
@@ -2738,8 +2766,10 @@
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    update(dt);
-    render();
+    if (mode === 'playing' || mode === 'title') {
+      update(dt);
+      render();
+    }
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);

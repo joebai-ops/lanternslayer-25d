@@ -110,7 +110,7 @@
       padding: 4px 10px; border-radius: 999px; font-size: 11px;
       background: rgba(9,20,25,0.68); border: 1px solid rgba(253,230,138,0.25); color: #cbd5e1;
     }
-    @media (max-width: 640px) { .hint-chip { display: none; } }
+    @media (max-width: 900px), (max-height: 500px) { .hint-chip { display: none; } }
 
     /* Title Overlay & Modals (Boon Draft, Talents, Ad Sim, Settlement, Poster) */
     .overlay {
@@ -176,9 +176,9 @@
       .bar-stack { width: 122px; gap: 3px; }
       .pill { padding: 2px 6px; font-size: 10px; }
       .top-btn { padding: 4px 7px; font-size: 10.5px; }
-      .boss-bar-wrap { top: 84px; bottom: auto; width: min(300px, 78vw); }
+      .boss-bar-wrap { top: 96px; bottom: auto; width: min(300px, 78vw); }
       .boss-name { font-size: 12.5px; }
-      .toast { top: 126px; font-size: 11px; padding: 4px 12px; max-width: 90vw; white-space: normal; text-align: center; }
+      .toast { top: 136px; font-size: 11px; padding: 4px 12px; max-width: 90vw; white-space: normal; text-align: center; }
     }
     @media (max-height: 460px) {
       .hud-bar { top: 6px; left: 8px; right: 8px; }
@@ -241,7 +241,7 @@
       </button>
     </div>
 
-    <div class="hint-chip">移动：WASD / 方向键 / 左侧拖拽虚拟摇杆 · 闪避：Space / 右键 · 大招：J / K（自动御剑锁敌）</div>
+    <div class="hint-chip">WASD 移动 · Space 闪避 · J 天枢破（自动御剑锁敌）</div>
     <div class="toast" id="toast"></div>
 
     <!-- Title Overlay (Transparent over live breathing 2.5D floating courtyard!) -->
@@ -528,10 +528,10 @@
   }
 
   function startWave(idx) {
-    waveIdx = idx;
+    waveIdx = Math.max(0, Math.min(idx, WAVE_CONF.length - 1));
     enemies = []; bullets = []; heroBeams = []; aoeRings = []; bolts = []; wavesVfx = [];
     boss = null;
-    const wc = WAVE_CONF[idx];
+    const wc = WAVE_CONF[waveIdx];
     waveEnemiesLeft = wc.total;
     spawnAcc = 0.25;
     player.x = CX; player.y = CY + 110;
@@ -1290,7 +1290,8 @@
         sfx.boon();
         document.getElementById('boonOverlay').classList.remove('open');
         mode = 'playing';
-        startWave(waveIdx + 1);
+        if (waveIdx < WAVE_CONF.length - 1) startWave(waveIdx + 1);
+        else syncHud();
       };
       grid.appendChild(card);
     }
@@ -1472,7 +1473,9 @@
     triggerRewardedAd('三张赐福全收', '观看激励视频将三张渡灯法宝全部收入囊中！', () => {
       for (const b of currentDraft) player.boons[b.id] = (player.boons[b.id] || 0) + 1;
       sfx.ult(); showToast('✦ 三张渡灯赐福全部装配！');
-      mode = 'playing'; startWave(waveIdx + 1);
+      mode = 'playing';
+      if (waveIdx < WAVE_CONF.length - 1) startWave(waveIdx + 1);
+      else syncHud();
     });
   };
   document.getElementById('btnClosePoster').onclick = () => document.getElementById('posterOverlay').classList.remove('open');

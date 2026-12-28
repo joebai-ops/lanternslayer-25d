@@ -1,0 +1,9 @@
+{
+  "name": "渡灯斩妖录 · 九州三境 2.5D",
+  "short_name": "渡灯斩妖录",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#081c20",
+  "theme_color": "#081c20"
+}
